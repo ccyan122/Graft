@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "./paper.css";
+
+/* 색은 모두 여기에서만 정한다. 다크 모드 값은 Phase 3에서 더한다. */
+:root {
+  --radius: 0.75rem;
+
+  --background: #f4f5f7;
+  --foreground: #25292f;
+  --card: #ffffff;
+  --panel: #fafbfc;
+  --muted-foreground: #5b626d;
+  --primary: #25292f;
+  --primary-foreground: #ffffff;
+  --accent: #e8eaee;
+  --accent-foreground: #25292f;
+  --border: #dde0e5;
+  --ring: #6b7484;
+
+  /* 초록과 빨강은 비교 표시 전용이다. 버튼이나 오류에 쓰지 않는다. */
+  --diff-add: #d5f0dc;
+  --diff-add-ink: #14532d;
+  --diff-del: #fbdcdc;
+  --diff-del-ink: #7f1d1d;
+
+  /* 종이는 테마와 상관없이 고정이다. */
+  --paper: #ffffff;
+  --paper-ink: #1f2328;
+  --paper-muted: #6b7280;
+  --paper-line: #c9cdd4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-panel: var(--panel);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --font-sans: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+}
+
+.diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.diff ins,
+.diff del {
+  border-radius: 0.25rem;
+  padding: 0.1em 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.diff ins {
+  background: var(--diff-add);
+  color: var(--diff-add-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.diff del {
+  background: var(--diff-del);
+  color: var(--diff-del-ink);
+  text-decoration: line-through;
+}
