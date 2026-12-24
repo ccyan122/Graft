@@ -28,15 +28,17 @@ interface Props {
   suggestion: Suggestion;
   /** 현재 본문. 처리됐거나 원본 문단이 없으면 null이고, 제안 당시 원문과 비교한다. */
   current: InlineContent | null;
+  editing?: string[];
   note?: string;
   onApply?: () => void;
   actions?: ReactNode;
 }
 
-export function DiffCard({ suggestion, current, note, onApply, actions }: Props) {
+export function DiffCard({ suggestion, current, editing = [], note, onApply, actions }: Props) {
   const [showOriginal, setShowOriginal] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const stale = current !== null && isStale(suggestion, current);
+  const risky = stale || editing.length > 0;
   const before = stale && !showOriginal ? current : suggestion.base;
 
   return (
@@ -64,21 +66,24 @@ export function DiffCard({ suggestion, current, note, onApply, actions }: Props)
         </button>
       )}
       <footer className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        {stale && confirming ? (
+        {risky && confirming ? (
           <>
-            <p className="w-full text-sm">제안 이후에 바뀐 본문을 이 내용으로 덮어씁니다.</p>
+            <div className="w-full text-sm">
+              {stale && <p>제안 이후에 바뀐 본문을 이 내용으로 덮어씁니다.</p>}
+              {editing.length > 0 && <p>{editing.join(", ")} 님이 이 문단에 있습니다. 입력 중이라면 글이 섞일 수 있습니다.</p>}
+            </div>
             <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
               취소
             </Button>
             <Button size="sm" onClick={onApply}>
-              덮어쓰기
+              {stale ? "덮어쓰기" : "그래도 반영"}
             </Button>
           </>
         ) : (
           <>
             {actions}
             {onApply && (
-              <Button size="sm" onClick={stale ? () => setConfirming(true) : onApply}>
+              <Button size="sm" onClick={risky ? () => setConfirming(true) : onApply}>
                 반영
               </Button>
             )}

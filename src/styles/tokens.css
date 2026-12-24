@@ -23,6 +23,16 @@
   --diff-del: #fbdcdc;
   --diff-del-ink: #7f1d1d;
 
+  /* 참여자 색. 흰 종이와 흰 글자 양쪽에서 읽혀야 한다. */
+  --user-0: #2563eb;
+  --user-1: #c2410c;
+  --user-2: #7c3aed;
+  --user-3: #0e7490;
+  --user-4: #a21caf;
+  --user-5: #0369a1;
+  --user-6: #854d0e;
+  --user-7: #3730a3;
+
   /* 종이는 테마와 상관없이 고정이다. */
   --paper: #ffffff;
   --paper-ink: #1f2328;

@@ -3,13 +3,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChunkEditor } from "../editor/ChunkEditor";
 import { sameContent } from "../model/suggestions";
+import type { Draft, Drafts } from "../model/drafts";
 import type { Author, InlineContent, Suggestion } from "../model/types";
 import { DiffCard } from "./DiffCard";
-
-export interface Draft {
-  base: InlineContent;
-  proposed: InlineContent;
-}
 
 interface Props {
   me: Author;
@@ -18,8 +14,10 @@ interface Props {
   current: InlineContent | null;
   suggestions: Suggestion[];
   orphans: Suggestion[];
+  /** 이 문단에 커서를 둔 다른 사람들의 이름 */
+  editing: string[];
   composing: boolean;
-  drafts: Map<string, Draft>;
+  drafts: Drafts;
   onCompose: (composing: boolean) => void;
   onSubmit: (chunkId: string, draft: Draft) => void;
   onApply: (suggestion: Suggestion) => void;
@@ -61,6 +59,7 @@ export function SuggestionPanel(props: Props) {
               key={s.id}
               suggestion={s}
               current={current}
+              editing={props.editing}
               onApply={isHost ? () => props.onApply(s) : undefined}
               actions={closeButton(s)}
             />
@@ -68,8 +67,8 @@ export function SuggestionPanel(props: Props) {
           {!open.length && !composing && <p className="text-sm text-muted-foreground">이 문단에 열린 제안이 없습니다.</p>}
           {composing ? (
             <Composer
-              key={`${me.id}:${chunkId}`}
-              draftKey={`${me.id}:${chunkId}`}
+              key={chunkId}
+              chunkId={chunkId}
               drafts={drafts}
               start={{ base: current, proposed: mine?.proposed ?? current }}
               replacing={!!mine}
@@ -127,19 +126,19 @@ export function SuggestionPanel(props: Props) {
 }
 
 interface ComposerProps {
-  draftKey: string;
-  drafts: Map<string, Draft>;
+  chunkId: string;
+  drafts: Drafts;
   start: Draft;
   replacing: boolean;
   onCancel: () => void;
   onSubmit: (draft: Draft) => void;
 }
 
-function Composer({ draftKey, drafts, start, replacing, onCancel, onSubmit }: ComposerProps) {
+function Composer({ chunkId, drafts, start, replacing, onCancel, onSubmit }: ComposerProps) {
   // 원문은 쓰기 시작한 시점으로 고정한다. 쓰는 동안 본문이 바뀌면 등록하자마자 구버전으로 보인다.
-  const [draft, setDraft] = useState(() => drafts.get(draftKey) ?? start);
+  const [draft, setDraft] = useState(() => drafts.get(chunkId) ?? start);
   const finish = (then: () => void) => {
-    drafts.delete(draftKey);
+    drafts.delete(chunkId);
     then();
   };
 
@@ -149,7 +148,7 @@ function Composer({ draftKey, drafts, start, replacing, onCancel, onSubmit }: Co
         initial={draft.proposed}
         onChange={(proposed) => {
           const next = { ...draft, proposed };
-          drafts.set(draftKey, next);
+          drafts.set(chunkId, next);
           setDraft(next);
         }}
       />

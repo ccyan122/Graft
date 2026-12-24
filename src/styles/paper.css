@@ -66,3 +66,29 @@
   height: 0;
   pointer-events: none;
 }
+
+/* 다른 참여자의 커서와 선택 영역 */
+.paper .caret {
+  position: relative;
+  margin-inline: -1px;
+  border-inline: 1px solid var(--user);
+  pointer-events: none;
+}
+.paper .caret-label {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  padding: 0 0.4em;
+  border-radius: 0.4em 0.4em 0.4em 0;
+  background: var(--user);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  user-select: none;
+}
+.paper .caret-selection {
+  background: color-mix(in srgb, var(--user) 20%, transparent);
+}

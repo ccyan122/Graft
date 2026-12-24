@@ -1,6 +1,7 @@
 import { Extension, getSchema, Node } from "@tiptap/core";
 import Blockquote from "@tiptap/extension-blockquote";
 import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { ListItem } from "@tiptap/extension-list";
 import { TableCell, TableHeader, TableKit } from "@tiptap/extension-table";
 import UniqueID from "@tiptap/extension-unique-id";
@@ -10,7 +11,9 @@ import { Plugin } from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import StarterKit from "@tiptap/starter-kit";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
+import type YProvider from "y-partyserver/provider";
 import type * as Y from "yjs";
+import { readParticipant, toneColor } from "../collab/participants";
 
 export const BODY = "body";
 
@@ -75,9 +78,29 @@ const blocks = [
 
 export const bodySchema = getSchema(blocks);
 
-export const bodyExtensions = (doc: Y.Doc) => [
+/** 색은 번호로만 주고받고 CSS 변수로 칠한다. */
+const userOf = (user: Record<string, unknown>) => readParticipant(0, { user }) ?? { name: "", tone: 0 };
+
+export const bodyExtensions = (doc: Y.Doc, provider: YProvider) => [
   ...blocks,
   Collaboration.configure({ document: doc, field: BODY }),
+  CollaborationCaret.configure({
+    // UniqueID도 이 값을 찾아 동기화 시점을 듣는다. awareness만 넘기면 안 된다.
+    provider,
+    user: provider.awareness.getLocalState()?.user ?? {},
+    render: (data) => {
+      const { name, tone } = userOf(data);
+      const caret = document.createElement("span");
+      caret.className = "caret";
+      caret.style.setProperty("--user", toneColor(tone));
+      const label = document.createElement("span");
+      label.className = "caret-label";
+      label.textContent = name;
+      caret.append(label);
+      return caret;
+    },
+    selectionRender: (data) => ({ class: "caret-selection", style: `--user: ${toneColor(userOf(data).tone)}` }),
+  }),
   Placeholder.configure({ placeholder: "내용을 입력하세요" }),
 ];
 

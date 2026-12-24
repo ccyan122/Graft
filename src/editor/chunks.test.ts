@@ -1,6 +1,7 @@
 import { Editor, type JSONContent } from "@tiptap/core";
 import { prosemirrorJSONToYXmlFragment } from "@tiptap/y-tiptap";
 import { afterEach, describe, expect, test } from "vitest";
+import YProvider from "y-partyserver/provider";
 import * as Y from "yjs";
 import { indexChunks, replaceChunk, suggestableChunkAt } from "./chunks";
 import { BODY, bodyExtensions, bodySchema, chunkExtensions } from "./schema";
@@ -23,7 +24,7 @@ afterEach(() => editors.splice(0).forEach((e) => e.destroy()));
 function open(...content: JSONContent[]) {
   const ydoc = new Y.Doc();
   prosemirrorJSONToYXmlFragment(bodySchema, { type: "doc", content }, ydoc.getXmlFragment(BODY));
-  const editor = new Editor({ element: document.createElement("div"), extensions: bodyExtensions(ydoc) });
+  const editor = new Editor({ element: document.createElement("div"), extensions: bodyExtensions(ydoc, new YProvider("localhost", "room", ydoc, { connect: false })) });
   editors.push(editor);
   return editor;
 }
