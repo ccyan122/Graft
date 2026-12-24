@@ -1,16 +1,18 @@
 import { useEditor, useEditorState } from "@tiptap/react";
-import { FilePlus, FolderOpen, Link, PanelRight, Save } from "lucide-react";
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { Link, PanelRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type YProvider from "y-partyserver/provider";
 import type * as Y from "yjs";
 import { type Participant, toneColor, useParticipants } from "./collab/participants";
 import type { Room } from "./collab/room";
 import { Button } from "./components/ui/button";
+import { DocumentMenu, fileName } from "./DocumentMenu";
 import { BodyEditor } from "./editor/BodyEditor";
 import { indexChunks, inlineOf, replaceChunk, suggestableChunkAt } from "./editor/chunks";
-import { BODY, bodyExtensions, bodySchema } from "./editor/schema";
+import { bodyExtensions } from "./editor/schema";
+import { GitHubButton, GitHubDialog, useGitHub } from "./GitHub";
 import { draftsOf } from "./model/drafts";
-import { metaOf, parseSnapshot, readMeta, takeSnapshot } from "./model/snapshot";
+import { metaOf, readMeta } from "./model/snapshot";
 import { setStatus, submit, suggestionsOf } from "./model/suggestions";
 import type { Author, ReportSnapshot, Suggestion } from "./model/types";
 import { SuggestionPanel } from "./panel/SuggestionPanel";
@@ -26,16 +28,6 @@ function useYMap<T>(map: Y.Map<T>): T[] {
   return values;
 }
 
-function download(doc: Y.Doc) {
-  const snapshot = takeSnapshot(doc, BODY);
-  const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${snapshot.meta.title.replace(/[\\/:*?"<>|]/g, "_").trim() || "제목 없음"}.graft.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url));
-}
-
 interface Props {
   room: Room;
   provider: YProvider;
@@ -44,7 +36,8 @@ interface Props {
   savedHere: boolean;
   me: Author;
   onRename: (name: string) => void;
-  onCreate: (snapshot?: ReportSnapshot) => void;
+  /** 새 방을 만들고 그 ID를 돌려준다. */
+  onCreate: (snapshot?: ReportSnapshot) => string;
 }
 
 export function Workspace({ room, provider, online, savedHere, me, onRename, onCreate }: Props) {
@@ -62,7 +55,12 @@ export function Workspace({ room, provider, online, savedHere, me, onRename, onC
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const drafts = useMemo(() => draftsOf(room.id), [room.id]);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const isHost = me.id === meta.hostId;
+  const github = useGitHub(room.id, doc);
+  const [githubOpen, setGithubOpen] = useState(false);
+
+  // 탭 이름이자 인쇄할 때의 PDF 파일 이름이다.
+  useEffect(() => void (document.title = meta.title || "제목 없는 보고서"), [meta.title]);
 
   const editor = useEditor({
     extensions: useMemo(() => bodyExtensions(doc, provider), [doc, provider]),
@@ -84,20 +82,9 @@ export function Workspace({ room, provider, online, savedHere, me, onRename, onC
   };
 
   const apply = (suggestion: Suggestion) => {
-    if (replaceChunk(editor, suggestion.chunkId, suggestion.proposed)) setStatus(map, suggestion.id, "applied");
-  };
-
-  const openFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      onCreate(parseSnapshot(bodySchema, await file.text()));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      input.value = "";
-    }
+    if (!replaceChunk(editor, suggestion.chunkId, suggestion.proposed)) return;
+    setStatus(map, suggestion.id, "applied");
+    github.save("제안 반영");
   };
 
   const copyLink = async () => {
@@ -115,7 +102,7 @@ export function Workspace({ room, provider, online, savedHere, me, onRename, onC
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2">
+      <header className="no-print flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2">
         <input
           aria-label="문서 제목"
           placeholder="제목 없는 보고서"
@@ -144,31 +131,24 @@ export function Workspace({ room, provider, online, savedHere, me, onRename, onC
         <Button variant="ghost" size="sm" onClick={copyLink}>
           <Link /> {copied ? "복사했습니다" : "링크 복사"}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => onCreate()}>
-          <FilePlus /> 새 문서
-        </Button>
-        <input ref={fileInput} type="file" accept=".json" hidden onChange={openFile} />
-        <Button variant="ghost" size="sm" onClick={() => fileInput.current!.click()}>
-          <FolderOpen /> 열기
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => download(doc)}>
-          <Save /> 백업
-        </Button>
+        {isHost && <GitHubButton github={github} onSettings={() => setGithubOpen(true)} />}
+        <DocumentMenu doc={doc} onCreate={onCreate} onError={setError} onGitHub={isHost ? () => setGithubOpen(true) : undefined} />
         <Button variant="outline" size="sm" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
           <PanelRight /> 제안 {openCount}
         </Button>
       </header>
-      {error && (
-        <div role="alert" className="flex items-center justify-between border-b bg-accent px-4 py-2 text-sm">
-          {error}
-          <Button variant="ghost" size="xs" onClick={() => setError("")}>
-            닫기
-          </Button>
-        </div>
+      {error && <Notice message={error} action="닫기" onAction={() => setError("")} />}
+      {github.state.kind === "failed" && (
+        <Notice message={`GitHub에 저장하지 못했습니다. ${github.state.message}`} action="확인" onAction={() => setGithubOpen(true)} />
+      )}
+      {githubOpen && (
+        <GitHubDialog github={github} title={fileName(meta.title)} onOpenRemote={onCreate} onClose={() => setGithubOpen(false)} />
       )}
       <div className="flex min-h-0 flex-1">
         <BodyEditor
           editor={editor}
+          font={meta.font}
+          onFont={(font) => metaOf(doc).set("font", font)}
           chunks={chunks}
           suggestions={suggestions}
           selected={panelOpen ? selected : null}
@@ -178,7 +158,7 @@ export function Workspace({ room, provider, online, savedHere, me, onRename, onC
         {panelOpen && (
           <SuggestionPanel
             me={me}
-            isHost={me.id === meta.hostId}
+            isHost={isHost}
             chunkId={selected}
             current={selected && chunks.has(selected) ? inlineOf(chunks.get(selected)!.node) : null}
             suggestions={suggestions}
@@ -197,6 +177,15 @@ export function Workspace({ room, provider, online, savedHere, me, onRename, onC
     </div>
   );
 }
+
+const Notice = ({ message, action, onAction }: { message: string; action: string; onAction: () => void }) => (
+  <div role="alert" className="no-print flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm">
+    {message}
+    <Button variant="outline" size="xs" onClick={onAction}>
+      {action}
+    </Button>
+  </div>
+);
 
 const People = ({ people }: { people: Participant[] }) => (
   <ul aria-label="접속한 사람" className="flex -space-x-1">

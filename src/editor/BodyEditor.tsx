@@ -1,12 +1,14 @@
 import { type Editor, EditorContent, useEditorState } from "@tiptap/react";
 import { useState } from "react";
-import type { Suggestion } from "../model/types";
+import type { DocMeta, Suggestion } from "../model/types";
 import { type Chunk, suggestableChunkAt } from "./chunks";
 import { Gutter } from "./Gutter";
 import { Toolbar } from "./Toolbar";
 
 interface Props {
   editor: Editor;
+  font: DocMeta["font"];
+  onFont: (font: DocMeta["font"]) => void;
   chunks: Map<string, Chunk>;
   suggestions: Suggestion[];
   selected: string | null;
@@ -14,7 +16,7 @@ interface Props {
   onSuggest: (chunkId: string) => void;
 }
 
-export function BodyEditor({ editor, chunks, suggestions, selected, onOpen, onSuggest }: Props) {
+export function BodyEditor({ editor, font, onFont, chunks, suggestions, selected, onOpen, onSuggest }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
   const cursor = useEditorState({ editor, selector: ({ editor }) => suggestableChunkAt(editor.state.selection.$from) });
 
@@ -25,7 +27,7 @@ export function BodyEditor({ editor, chunks, suggestions, selected, onOpen, onSu
 
   return (
     <main className="flex min-w-0 flex-1 flex-col">
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} font={font} onFont={onFont} />
       <div className="flex-1 overflow-y-auto p-4 sm:p-8">
         <div
           className="mx-auto flex max-w-[58rem]"
@@ -35,7 +37,7 @@ export function BodyEditor({ editor, chunks, suggestions, selected, onOpen, onSu
           }}
           onKeyDown={() => setHovered(null)}
         >
-          <div className="paper min-w-0 flex-1 rounded-xl p-6 shadow-sm sm:p-14">
+          <div data-font={font} className="paper min-w-0 flex-1 rounded-xl p-6 shadow-sm sm:p-14">
             <EditorContent editor={editor} />
           </div>
           <Gutter

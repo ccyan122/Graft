@@ -38,12 +38,14 @@ export function App() {
   });
 
   useEffect(() => {
+    // 이름을 넣기 전에는 새 방이 저장되지 않는다. 주소를 먼저 쓰면 새로고침했을 때 없는 문서가 된다.
+    if (!me.name) return;
     if (!location.hash) history.replaceState(null, "", `#${room.id}`);
     else if (location.hash !== `#${room.id}`) history.pushState(null, "", `#${room.id}`);
     const follow = () => location.hash.length > 1 && setRoom(join(location.hash.slice(1)));
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
-  }, [room]);
+  }, [room, me.name]);
 
   const rename = (name: string) => {
     const next = { ...me, name };
@@ -51,15 +53,21 @@ export function App() {
     setMe(next);
   };
 
+  const open = (snapshot?: ReportSnapshot) => {
+    const next = create(me.id, snapshot);
+    setRoom(next);
+    return next.id;
+  };
+
   if (!me.name) return <NameForm onSubmit={rename} />;
-  return <Connected key={room.id} room={room} me={me} onRename={rename} onCreate={(s) => setRoom(create(me.id, s))} />;
+  return <Connected key={room.id} room={room} me={me} onRename={rename} onCreate={open} />;
 }
 
 interface ConnectedProps {
   room: Room;
   me: Author;
   onRename: (name: string) => void;
-  onCreate: (snapshot?: ReportSnapshot) => void;
+  onCreate: (snapshot?: ReportSnapshot) => string;
 }
 
 function Connected({ room, me, onRename, onCreate }: ConnectedProps) {

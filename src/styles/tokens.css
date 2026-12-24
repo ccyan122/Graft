@@ -1,8 +1,16 @@
 @import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+@import "@fontsource-variable/noto-serif-kr";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4";
 @import "./paper.css";
+@import "./print.css";
 
-/* 색은 모두 여기에서만 정한다. 다크 모드 값은 Phase 3에서 더한다. */
+@custom-variant dark (&:is(.dark *));
+
+/* 색은 모두 여기에서만 정한다. */
 :root {
+  color-scheme: light;
   --radius: 0.75rem;
 
   --background: #f4f5f7;
@@ -38,12 +46,38 @@
   --paper-ink: #1f2328;
   --paper-muted: #6b7280;
   --paper-line: #c9cdd4;
+  --paper-fill: #f4f5f7;
+  --paper-selected: #e8eaee;
+}
+
+/* 종이와 참여자 색은 바꾸지 않는다. */
+.dark {
+  color-scheme: dark;
+
+  --background: #1e1f22;
+  --foreground: #e6e7ea;
+  --card: #2b2d31;
+  --panel: #25272b;
+  --muted-foreground: #a8aeb9;
+  --primary: #e6e7ea;
+  --primary-foreground: #1e1f22;
+  --accent: #3a3d43;
+  --accent-foreground: #e6e7ea;
+  --border: #44474e;
+  --ring: #8b93a3;
+
+  --diff-add: #1f4a2c;
+  --diff-add-ink: #c4f1d0;
+  --diff-del: #5b2a2a;
+  --diff-del-ink: #ffd3d3;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
   --color-panel: var(--panel);
   --color-muted-foreground: var(--muted-foreground);
   --color-primary: var(--primary);
@@ -55,7 +89,7 @@
   --color-ring: var(--ring);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 0.25rem);
-  --font-sans: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "Pretendard Variable", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
 }
 
 @layer base {

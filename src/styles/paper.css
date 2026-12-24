@@ -1,6 +1,18 @@
 .paper {
+  /* 다크 모드에서도 종이 안은 밝은 색을 쓴다. */
+  color-scheme: light;
   background: var(--paper);
   color: var(--paper-ink);
+  font-family: "Pretendard Variable", "Malgun Gothic", sans-serif;
+}
+.paper[data-font="myeongjo"] {
+  font-family: "Noto Serif KR Variable", "Batang", serif;
+}
+.paper[data-font="latin-sans"] {
+  font-family: "Inter Variable", "Pretendard Variable", "Malgun Gothic", sans-serif;
+}
+.paper[data-font="latin-serif"] {
+  font-family: "Source Serif 4 Variable", "Noto Serif KR Variable", "Batang", serif;
 }
 
 .paper .tiptap {
@@ -53,11 +65,11 @@
   vertical-align: top;
 }
 .paper th {
-  background: #f4f5f7;
+  background: var(--paper-fill);
   text-align: left;
 }
 .paper .selectedCell {
-  background: #e8eaee;
+  background: var(--paper-selected);
 }
 .paper p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

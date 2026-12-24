@@ -22,6 +22,13 @@ export interface Suggestion {
 
 export const FONTS = ["gothic", "myeongjo", "latin-sans", "latin-serif"] as const;
 
+export const FONT_NAMES: Record<(typeof FONTS)[number], string> = {
+  gothic: "고딕",
+  myeongjo: "명조",
+  "latin-sans": "영문 고딕",
+  "latin-serif": "영문 명조",
+};
+
 export interface DocMeta {
   title: string;
   hostId: string;

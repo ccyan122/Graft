@@ -13,6 +13,8 @@ export const tempDir = () => mkdtempSync(join(tmpdir(), "graft-relay-"));
 export async function start(persist: string) {
   const server = await createServer({
     configFile: false,
+    // 기본 캐시를 쓰면 개발 서버나 다른 테스트와 같은 폴더를 동시에 지운다.
+    cacheDir: join(persist, "vite"),
     logLevel: "error",
     optimizeDeps: { noDiscovery: true },
     server: { port: 0, host: "127.0.0.1", watch: null },

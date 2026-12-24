@@ -1,8 +1,15 @@
 import { type Editor, useEditorState } from "@tiptap/react";
 import { Bold, Italic, List, ListOrdered, type LucideIcon, Quote, Redo2, Table, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { type DocMeta, FONT_NAMES, FONTS } from "../model/types";
 
-export function Toolbar({ editor }: { editor: Editor }) {
+interface Props {
+  editor: Editor;
+  font: DocMeta["font"];
+  onFont: (font: DocMeta["font"]) => void;
+}
+
+export function Toolbar({ editor, font, onFont }: Props) {
   const active = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -37,7 +44,20 @@ export function Toolbar({ editor }: { editor: Editor }) {
   );
 
   return (
-    <div role="toolbar" aria-label="서식" className="flex flex-wrap items-center gap-1 border-b bg-card px-4 py-1.5">
+    <div role="toolbar" aria-label="서식" className="no-print flex flex-wrap items-center gap-1 border-b bg-card px-4 py-1.5">
+      <select
+        aria-label="문서 폰트"
+        title="문서 전체에 적용됩니다"
+        value={font}
+        onChange={(e) => onFont(e.target.value as DocMeta["font"])}
+        className="rounded-full border bg-card px-3 py-1 text-sm"
+      >
+        {FONTS.map((f) => (
+          <option key={f} value={f}>
+            {FONT_NAMES[f]}
+          </option>
+        ))}
+      </select>
       <select
         aria-label="문단 종류"
         value={active.level}

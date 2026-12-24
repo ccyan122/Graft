@@ -43,7 +43,7 @@ export function SuggestionPanel(props: Props) {
   return (
     <aside
       aria-label="제안 패널"
-      className="fixed inset-y-0 right-0 z-10 flex w-full max-w-md flex-col gap-3 overflow-y-auto border-l bg-panel p-4 shadow-lg lg:static lg:w-[26rem] lg:shrink-0 lg:shadow-none"
+      className="no-print fixed inset-y-0 right-0 z-10 flex w-full max-w-md flex-col gap-3 overflow-y-auto border-l bg-panel p-4 shadow-lg lg:static lg:w-[26rem] lg:shrink-0 lg:shadow-none"
     >
       <header className="flex items-center justify-between">
         <h2 className="font-semibold">수정 제안</h2>

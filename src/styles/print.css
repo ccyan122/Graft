@@ -1,0 +1,53 @@
+/* 종이만 남긴다. 여백은 @page가 맡는다. */
+@page {
+  size: A4;
+  margin: 20mm;
+}
+
+@media print {
+  body {
+    background: var(--paper);
+  }
+  body > :not(#root),
+  .no-print {
+    display: none !important;
+  }
+  /* 화면에서는 안쪽만 스크롤되므로, 그대로 두면 첫 쪽만 인쇄된다. */
+  #root :has(.paper) {
+    display: block;
+    height: auto;
+    max-width: none;
+    padding: 0;
+    overflow: visible;
+  }
+  .paper {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 11pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .paper .tiptap {
+    min-height: 0;
+    orphans: 2;
+    widows: 2;
+  }
+  .paper :is(h1, h2, h3) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+  .paper tr {
+    break-inside: avoid;
+  }
+  .paper .caret {
+    display: none;
+  }
+  .paper .caret-selection,
+  .paper .selectedCell {
+    background: none;
+  }
+  .paper p.is-editor-empty:first-child::before {
+    content: none;
+  }
+}

@@ -41,7 +41,7 @@ export function Gutter({ editor, chunks, counts, active, selected, onOpen, onSug
   }, [editor, measure]);
 
   return (
-    <div ref={ref} className="relative w-16 shrink-0 sm:w-36" aria-label="수정 제안">
+    <div ref={ref} className="no-print relative w-16 shrink-0 sm:w-36" aria-label="수정 제안">
       {ids.map((id) => {
         const box = boxes[id];
         if (!box) return null;
