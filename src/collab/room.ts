@@ -13,6 +13,21 @@ const ROOM_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** missing: 서버와 이 기기 어디에도 내용이 없다. 만든 사람이 접속하면 ready로 바뀐다. */
 export type Phase = "loading" | "ready" | "missing";
 
+/**
+ * 다른 페이지로 이동하면 브라우저가 이 페이지를 보관해 두고, 서버는 나간 줄 모른다.
+ * 떠날 때 직접 끊고, 뒤로 가기로 돌아오면 다시 잇는다.
+ */
+export function leaveWithPage(relay: YProvider) {
+  const leave = () => relay.disconnect();
+  const back = (event: PageTransitionEvent) => event.persisted && relay.connect();
+  window.addEventListener("pagehide", leave);
+  window.addEventListener("pageshow", back);
+  return () => {
+    window.removeEventListener("pagehide", leave);
+    window.removeEventListener("pageshow", back);
+  };
+}
+
 export function useConnection({ id, doc }: Room, bodyField: string) {
   const [provider, setProvider] = useState<YProvider | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
@@ -48,8 +63,10 @@ export function useConnection({ id, doc }: Room, bodyField: string) {
     setProvider(relay);
     // connect()는 비동기라, 바로 정리되는 경우(StrictMode)에는 시작하지 않아야 연결이 남지 않는다.
     const timer = setTimeout(() => relay.connect());
+    const stopWatching = leaveWithPage(relay);
     return () => {
       clearTimeout(timer);
+      stopWatching();
       doc.off("update", update);
       relay.destroy();
       local.destroy();

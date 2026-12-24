@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { rmSync } from "node:fs";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { leaveWithPage } from "../src/collab/room";
 import { joinRoom, start, tempDir, until, wait } from "./testing";
 
 let shared: Awaited<ReturnType<typeof start>>;
@@ -30,6 +31,25 @@ describe.concurrent("중계 서버", () => {
     const late = await joinRoom(shared.host, room);
     expect(late.notes.get("제안")).toBe("밤에 남김");
     late.provider.destroy();
+  });
+
+  test("페이지를 떠나면 접속자에서 바로 빠지고, 돌아오면 다시 나타난다", async () => {
+    const room = crypto.randomUUID();
+    const [a, b] = [await joinRoom(shared.host, room), await joinRoom(shared.host, room)];
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    const stop = leaveWithPage(a.provider);
+    a.provider.awareness.setLocalStateField("user", "민수");
+    const seen = () => b.provider.awareness.getStates().has(a.provider.doc.clientID);
+    await until(seen);
+    page.dispatchEvent(new Event("pagehide"));
+    await until(() => !seen());
+    page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    await until(seen);
+    stop();
+    vi.unstubAllGlobals();
+    a.provider.destroy();
+    b.provider.destroy();
   });
 
   test("방끼리 섞이지 않는다", async () => {
